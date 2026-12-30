@@ -1,0 +1,10 @@
+.venv/
+build/
+dist/archive/
+tmp/
+.coverage
+__pycache__/
+*.py[cod]
+death_proccer/__pycache__/
+tests/__pycache__/
+.DS_Store

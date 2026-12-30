@@ -1,0 +1,53 @@
+FROM news-bot:latest
+
+USER root
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    WINEARCH=win64 \
+    WINEPREFIX=/wine \
+    WINEDEBUG=-all
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        cabextract \
+        fonts-dejavu-core \
+        wget \
+        wine \
+        wine64 \
+        xvfb \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends xauth \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN dpkg --add-architecture i386 \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends wine32:i386 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /wine \
+    && xvfb-run -a wineboot --init \
+    && wineserver -w
+
+RUN wget -q https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe -O /tmp/python-installer.exe \
+    && xvfb-run -a wine /tmp/python-installer.exe /quiet \
+        InstallAllUsers=1 \
+        TargetDir=C:\\Python312 \
+        Include_launcher=0 \
+        Include_test=0 \
+        PrependPath=1 \
+    && wineserver -w \
+    && rm /tmp/python-installer.exe
+
+RUN xvfb-run -a wine 'C:\Python312\python.exe' -m pip install --upgrade pip \
+    && xvfb-run -a wine 'C:\Python312\python.exe' -m pip install \
+        openpyxl==3.1.5 \
+        Pillow==12.0.0 \
+        PyInstaller==6.16.0 \
+    && wineserver -w
+
+WORKDIR /src
+
+CMD ["bash", "-lc", "rm -rf build 'dist/Death Opreator.exe' && xvfb-run -a wine 'C:\\Python312\\Scripts\\pyinstaller.exe' --noconfirm --clean death_proccer.spec; status=$?; wineserver -w; if [ -d build ]; then chown -R $(stat -c %u /src):$(stat -c %g /src) build; fi; if [ -d dist ]; then chown -R $(stat -c %u /src):$(stat -c %g /src) dist; fi; exit $status"]
